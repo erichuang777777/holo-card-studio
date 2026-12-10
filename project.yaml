@@ -1,0 +1,25 @@
+# Settings read by the skills imported from Claude Code Game Studios (.claude/skills/art-bible, asset-spec; MIT,
+# .claude/CCGS-LICENSE). Only the keys those skills use. Schema: .claude/docs/config-resolution.md.
+schema_version: 1
+
+modes:
+  rigor: minimal          # one-page brief instead of a full GDD set
+  automation: guided      # major visual decisions are asked, minor ones proceed and are logged
+  review_mode: lean       # no separate art-director gate pass
+
+docs:
+  density: balanced       # each art-bible section explains its choices in short paragraphs
+
+engine:
+  name: Web
+  version: three.js r186
+  language: JavaScript
+
+platform:
+  targets: [desktop-browser, mobile-browser]
+
+performance:
+  target_framerate: 60
+  frame_budget_ms: 16.67
+  draw_call_limit: 400
+  memory_ceiling_mb: 600
