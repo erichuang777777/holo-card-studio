@@ -96,7 +96,7 @@ function load(next) {
   paintPortrait(c);
   $('bar').innerHTML = MOVES.filter(([m]) => officer.K.clips[m]).map(([m, label]) => `<button data-m="${m}" aria-pressed="${m === clipId}">${label}</button>`).join('');
   $('bar').querySelectorAll('button').forEach((b) => b.onclick = () => play(b.dataset.m));
-  history.replaceState(null, '', `?char=${id}`);
+  history.replaceState(null, '', `?char=${id}${params.has('glb') ? '&glb' : ''}`);
 }
 function play(m) {
   clipId = m; clipT = 0;

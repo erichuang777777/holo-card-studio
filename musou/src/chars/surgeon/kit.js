@@ -14,6 +14,7 @@ import { vox, heroLook } from '../../hero/model.js';
 import { FV } from '../parts.js';
 import * as MOVESET from '../liubei/moves.js';
 import { createTwinView, LEFT } from '../liubei/view.js';
+import { attachGlb, glbWanted } from '../glbskin.js';
 
 const W = Math.PI / 2;
 const NAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(150 * Math.PI / 180, 0, 0));   // natural grip (forearm frame)
@@ -90,7 +91,7 @@ const kit = defKit({
   weight: 1.05,
   voice: { pitch: 0.84, fk: 0.92, growl: 0.06, gain: 1 },
   heat: [0x3dff8a, 0.9, 1.4, 1.8],
-  view(model) { LEFT.blade = model.meshes.swordL1; },           // the shears' ribbon (liubei/view.js)
+  view(model) { LEFT.blade = model.meshes.swordL1; model.glb?.update(); },   // the shears' ribbon (liubei/view.js); GLB body
   fx: {
     needle: [[0.9, 2.4, 1.3], [0.6, 2.0, 1.6], [1.4, 2.6, 1.9]],
     hot: [[0.12, 0.5, 0.26], [0.1, 0.42, 0.4], [0.2, 0.6, 0.34], [1.2, 2.2, 1.5]],
@@ -114,7 +115,22 @@ const kit = defKit({
 }, MOVESET);
 
 const model = kit.model, createMusou = kit.createMusou, createMusouView = kit.createMusouView;
-kit.model = (rig) => surgeonParts(rig, model(rig));
+kit.model = (rig) => {
+  const m = surgeonParts(rig, model(rig));
+  // ?glb: the image-to-3D body (assets/models/surgeon.glb, git-ignored) skinned to this rig replaces the voxel body;
+  // the weapons, shears and drones stay
+  if (glbWanted()) m.glb = attachGlb(rig, 'assets/models/surgeon.glb', {
+    material: () => heroLook(new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.62, metalness: 0.08 }), 0.4, 0.4),
+    hide: (on) => {
+      for (const [k, o] of Object.entries(m.meshes)) {
+        if (!/^(weapon|swordL|drone)/.test(k)) o.visible = !on;
+        else o.traverse((c) => { if (c.material === m.material) c.material = m.material.clone(); });   // kept parts: own copy
+      }
+      m.material.visible = !on;                         // the voxel coat / hair chains (secondary.js) share it
+    },
+  });
+  return m;
+};
 kit.createMusou = (game) => rally(game, createMusou(game));
 kit.createMusouView = (scene, game, camera) => {
   const a = createMusouView(scene, game, camera), b = createTwinView(scene, game);

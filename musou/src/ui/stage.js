@@ -37,6 +37,7 @@ export function poseOfficer(o, pose, p, yaw, dt) {
   o.rig.root.scale.set(1, 1, 1);
   o.rig.apply(pose, p, yaw);
   o.rig.root.scale.setScalar(o.K.scale || HERO_SCALE); o.rig.root.updateMatrixWorld(true);
+  o.m.glb?.update();                             // a skinned GLB body follows the posed rig (chars/glbskin.js)
   if (o.fresh) { o.sec.reset(); o.fresh = false; }
   o.sec.update(dt);
 }
