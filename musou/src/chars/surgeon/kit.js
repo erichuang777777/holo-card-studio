@@ -120,7 +120,7 @@ kit.model = (rig) => {
   // ?glb: the image-to-3D body (assets/models/surgeon.glb, git-ignored) skinned to this rig replaces the voxel body;
   // the weapons, shears and drones stay
   if (glbWanted()) m.glb = attachGlb(rig, 'assets/models/surgeon.glb', {
-    material: () => heroLook(new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.62, metalness: 0.08 }), 0.4, 0.4),
+    material: (orig) => heroLook(new THREE.MeshStandardMaterial({ map: orig.map, color: orig.map ? 0xffffff : 0xc9ced8, roughness: 0.62, metalness: 0.08 }), 0.4, 0.4),
     hide: (on) => {
       for (const [k, o] of Object.entries(m.meshes)) {
         if (!/^(weapon|swordL|drone)/.test(k)) o.visible = !on;
