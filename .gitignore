@@ -16,3 +16,4 @@ node_modules/
 *.gltf
 *.mp4
 *.zip
+musou/assets/models/

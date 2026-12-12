@@ -15,6 +15,19 @@ import { FV } from '../parts.js';
 import * as MOVESET from '../liubei/moves.js';
 import { createTwinView, LEFT } from '../liubei/view.js';
 import { attachGlb, glbWanted } from '../glbskin.js';
+import { attachVox, voxWanted, coatChains } from '../voxbody.js';
+
+/** The scanned coat's panels below the belt (hips frame, m), from the vox tool's output (tools/autorig/vox/build.py):
+ *  front ±30°, sides ±90°, back ±150°; each hangs as 4 links, swings on the legs and the wind. */
+const COAT = [
+  { anchor: [0.049, -0.13, 0.13], rest: [-0.01, -0.99, 0.11], face: [0.5, 0, 0.87], len: 0.105 },
+  { anchor: [0.222, -0.13, -0.039], rest: [0.07, -1, 0.01], face: [1, 0, 0], len: 0.135 },
+  { anchor: [0.09, -0.13, -0.159], rest: [-0.03, -0.99, -0.13], face: [0.5, 0, -0.87], len: 0.186 },
+  { anchor: [-0.095, -0.13, 0.179], rest: [-0.2, -0.98, -0.02], face: [-0.5, 0, 0.87], len: 0.169 },
+  { anchor: [-0.236, -0.13, 0.06], rest: [-0.12, -0.99, 0.02], face: [-1, 0, 0], len: 0.181 },
+  { anchor: [-0.059, -0.13, -0.122], rest: [0.02, -0.98, -0.21], face: [-0.5, 0, -0.87], len: 0.138 },
+];
+const LEGS = ['hips', ['thighL', 0.03], ['thighR', 0.03], ['kneeL', 0.03], ['kneeR', 0.03]];
 
 const W = Math.PI / 2;
 const NAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(150 * Math.PI / 180, 0, 0));   // natural grip (forearm frame)
@@ -86,6 +99,7 @@ function rally(game, mu) {
 
 const kit = defKit({
   ...SURGEON_DEF,
+  chains: () => coatChains('hips', COAT, 4, { stiff: 0.2, drag: 0.24, wind: 0.8, cone: 60, sway: 0.1, hit: LEGS }, SURGEON_DEF.chains()),
   reach: { tip: 0.9, butt: 0.16 },
   trail: { base: 0.3, baseHeavy: 0.2, tip: 0.9 },
   weight: 1.05,
@@ -115,19 +129,30 @@ const kit = defKit({
 }, MOVESET);
 
 const model = kit.model, createMusou = kit.createMusou, createMusouView = kit.createMusouView;
+/** Hide the hand-built body once a scanned one is in; `keep` parts stay (each on its own copy of the body material,
+ *  since the hidden coat tails (secondary.js) share it). */
+function swapBody(m, keep, chains = true) {
+  return (on) => {
+    for (const [k, o] of Object.entries(m.meshes)) {
+      if (!keep.test(k)) o.visible = !on;
+      else if (chains) o.traverse((c) => { if (c.material === m.material) c.material = m.material.clone(); });
+    }
+    if (chains) m.material.visible = !on;
+  };
+}
 kit.model = (rig) => {
   const m = surgeonParts(rig, model(rig));
   // ?glb: the image-to-3D body (assets/models/surgeon.glb, git-ignored) skinned to this rig replaces the voxel body;
   // the weapons, shears and drones stay
   if (glbWanted()) m.glb = attachGlb(rig, 'assets/models/surgeon.glb', {
     material: (orig) => heroLook(new THREE.MeshStandardMaterial({ map: orig.map, color: orig.map ? 0xffffff : 0xc9ced8, roughness: 0.62, metalness: 0.08 }), 0.4, 0.4),
-    hide: (on) => {
-      for (const [k, o] of Object.entries(m.meshes)) {
-        if (!/^(weapon|swordL|drone)/.test(k)) o.visible = !on;
-        else o.traverse((c) => { if (c.material === m.material) c.material = m.material.clone(); });   // kept parts: own copy
-      }
-      m.material.visible = !on;                         // the voxel coat / hair chains (secondary.js) share it
-    },
+    hide: swapBody(m, /^(weapon|swordL|drone)/),
+  });
+  // default: the same scan re-voxelised per joint (assets/models/surgeon-vox.json, git-ignored; voxbody.js); the
+  // hand-built gloves stay, so the weapon grips sit exactly where every move expects them
+  else if (voxWanted()) m.vox = attachVox(rig, 'assets/models/surgeon-vox.json', {
+    material: m.material,
+    hide: swapBody(m, /^(weapon|swordL|drone|hand[RL]$|head$)/, false),   // (the coat chains: voxbody.js coatChains)
   });
   return m;
 };
